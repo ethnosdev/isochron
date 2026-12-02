@@ -183,24 +183,6 @@ class MediaPairingEngine {
     final remainingAudio = List<String>.from(sortedAudio);
     final remainingText = List<String>.from(sortedText);
 
-    bool numbersMatch(List<int> aNums, List<int> tNums) {
-      if (aNums.isEmpty || tNums.isEmpty) return false;
-      // Exact sequence match
-      if (aNums.length == tNums.length) {
-        bool allMatch = true;
-        for (int i = 0; i < aNums.length; i++) {
-          if (aNums[i] != tNums[i]) {
-            allMatch = false;
-            break;
-          }
-        }
-        if (allMatch) return true;
-      }
-      // If either has single number (e.g. chapter number), check if last numbers match
-      if (aNums.last == tNums.last) return true;
-      return false;
-    }
-
     for (int i = remainingAudio.length - 1; i >= 0; i--) {
       final a = remainingAudio[i];
       final aNums = extractNumbers(a);
@@ -208,7 +190,7 @@ class MediaPairingEngine {
 
       final tIndex = remainingText.indexWhere((t) {
         final tNums = extractNumbers(t);
-        return numbersMatch(aNums, tNums);
+        return _numbersMatch(aNums, tNums);
       });
 
       if (tIndex != -1) {
@@ -276,22 +258,6 @@ class MediaPairingEngine {
     }
 
     // Pass 2: Numeric token match for remainder
-    bool numbersMatch(List<int> aNums, List<int> tNums) {
-      if (aNums.isEmpty || tNums.isEmpty) return false;
-      if (aNums.length == tNums.length) {
-        bool allMatch = true;
-        for (int i = 0; i < aNums.length; i++) {
-          if (aNums[i] != tNums[i]) {
-            allMatch = false;
-            break;
-          }
-        }
-        if (allMatch) return true;
-      }
-      if (aNums.last == tNums.last) return true;
-      return false;
-    }
-
     for (int i = remainingAudio.length - 1; i >= 0; i--) {
       final a = remainingAudio[i];
       final aNums = extractNumbers(a);
@@ -299,7 +265,7 @@ class MediaPairingEngine {
 
       final tIndex = remainingText.indexWhere((t) {
         final tNums = extractNumbers(t);
-        return numbersMatch(aNums, tNums);
+        return _numbersMatch(aNums, tNums);
       });
 
       if (tIndex != -1) {
@@ -359,6 +325,37 @@ class MediaPairingEngine {
 
     _sortRows(rows);
     return rows;
+  }
+
+  /// Matches two lists of numbers extracted from filenames.
+  ///
+  /// Returns true if:
+  /// - Both lists match exactly (same numbers in same order), OR
+  /// - One list has exactly 1 number and the other has 2+, and the last
+  ///   numbers match. This handles the case where audio files have a book+chapter
+  ///   number (e.g. "BSB_40_Mat_001" → [40, 1]) but text files only have a
+  ///   chapter number (e.g. "001" → [1]).
+  static bool _numbersMatch(List<int> aNums, List<int> tNums) {
+    if (aNums.isEmpty || tNums.isEmpty) return false;
+
+    // Exact sequence match
+    if (aNums.length == tNums.length) {
+      for (int i = 0; i < aNums.length; i++) {
+        if (aNums[i] != tNums[i]) return false;
+      }
+      return true;
+    }
+
+    // If one side has a single number (just a chapter number, no book prefix),
+    // and the other has multiple numbers (book + chapter), match on the last
+    // number (the chapter). Without this guard, files with the same chapter
+    // number but different books (e.g. BSB_40_Mat_001 and BSB_66_Rev_001)
+    // would be incorrectly paired.
+    if ((aNums.length == 1) != (tNums.length == 1)) {
+      return aNums.last == tNums.last;
+    }
+
+    return false;
   }
 
   static void _sortRows(List<PairedRow> rows) {

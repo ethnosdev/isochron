@@ -1,3 +1,7 @@
+## 2.1.3 - 2026.12.02
+
+- Fix import alignment bug.
+
 ## 2.1.2 - 2026.11.17
 
 - **Fix Numbered-Book ID Generation:** Fixed `IdGenerator.extractBookAndChapter` so numbered Bible book abbreviations (`1Sa`, `2Ki`, `3Jn`, etc.) no longer cause the leading book-name digit to be parsed as the chapter number.

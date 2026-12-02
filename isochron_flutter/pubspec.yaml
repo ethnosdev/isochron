@@ -1,6 +1,6 @@
 name: isochron_flutter
 description: "A synthesis-based forced aligner for desktop"
-version: 2.1.2+9
+version: 2.1.3+10
 publish_to: none
 
 environment:
